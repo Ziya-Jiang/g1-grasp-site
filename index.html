@@ -311,12 +311,13 @@
     }
 
     .visual-board {
-      margin: 26px 0 0;
-      padding: 24px;
+      margin: 30px 0 0;
+      padding: 0;
       border: 1px solid var(--ink);
       border-radius: var(--radius);
       background: rgba(255, 255, 255, 0.42);
       box-shadow: var(--shadow-soft);
+      overflow: hidden;
     }
 
     .visual-board h2 {
@@ -327,7 +328,17 @@
       text-wrap: balance;
     }
 
-    .visual-board p {
+    .visual-board > p,
+    .visual-board > h2 {
+      padding-left: 28px;
+      padding-right: 28px;
+    }
+
+    .visual-board > h2 {
+      padding-top: 28px;
+    }
+
+    .visual-board > p {
       max-width: 760px;
       margin: 14px 0 22px;
       color: var(--muted);
@@ -337,42 +348,62 @@
 
     .visual-grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
+      grid-template-columns: 1fr;
+      gap: 0;
+      border-top: 1px solid var(--ink);
     }
 
     .visual-card {
+      margin: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.28fr) minmax(280px, 0.72fr);
+      align-items: stretch;
       overflow: hidden;
-      border: 1px solid var(--ink);
-      border-radius: var(--radius-sm);
+      border-bottom: 1px solid var(--ink);
       background: rgba(255, 255, 255, 0.52);
     }
 
-    .visual-card.wide {
-      grid-column: 1 / -1;
+    .visual-card:last-child {
+      border-bottom: 0;
+    }
+
+    .visual-card.reverse {
+      grid-template-columns: minmax(280px, 0.72fr) minmax(0, 1.28fr);
+    }
+
+    .visual-card.reverse img {
+      order: 2;
+      border-right: 0;
+      border-left: 1px solid var(--ink);
     }
 
     .visual-card img {
       display: block;
       width: 100%;
-      height: auto;
-      background: #111;
+      height: 100%;
+      min-height: 360px;
+      object-fit: contain;
+      background: rgba(255, 255, 255, 0.72);
+      border-right: 1px solid var(--ink);
     }
 
     .visual-card figcaption {
-      padding: 14px 16px 16px;
-      border-top: 1px solid var(--ink);
+      display: grid;
+      align-content: center;
+      padding: 30px;
       color: var(--ink-2);
-      font-size: 13px;
-      line-height: 1.65;
+      font-size: 15px;
+      line-height: 1.82;
     }
 
     .visual-card figcaption strong {
       display: block;
-      margin-bottom: 5px;
-      font-size: 15px;
-      letter-spacing: -0.02em;
-      line-height: 1.25;
+      margin-bottom: 12px;
+      color: var(--ink);
+      font-size: clamp(24px, 3vw, 38px);
+      letter-spacing: -0.052em;
+      line-height: 1.04;
+      text-wrap: balance;
     }
 
     .index-strip {
@@ -623,6 +654,10 @@
     }
 
     #viewDetail {
+      max-width: none;
+    }
+
+    #viewDetail > p {
       max-width: 760px;
     }
 
@@ -699,6 +734,7 @@
     }
 
     .media-card {
+      margin: 0;
       overflow: hidden;
       border: 1px solid var(--ink);
       border-radius: var(--radius-sm);
@@ -959,12 +995,36 @@
       }
 
       .visual-board {
-        padding: 16px;
         border-radius: 24px;
       }
 
-      .visual-grid {
+      .visual-board > p,
+      .visual-board > h2 {
+        padding-left: 18px;
+        padding-right: 18px;
+      }
+
+      .visual-board > h2 {
+        padding-top: 20px;
+      }
+
+      .visual-grid,
+      .visual-card,
+      .visual-card.reverse {
         grid-template-columns: 1fr;
+      }
+
+      .visual-card img,
+      .visual-card.reverse img {
+        order: 0;
+        min-height: 0;
+        border-left: 0;
+        border-right: 0;
+        border-bottom: 1px solid var(--ink);
+      }
+
+      .visual-card figcaption {
+        padding: 18px;
       }
 
       .index-strip {
@@ -1076,11 +1136,11 @@
             这些图像对应抓取系统的关键工程环节：从整体流程、目标检测、坐标转换，到侧向接近路径和 RH56E2 末端执行器安装，帮助把算法说明和实机结构对齐。
           </p>
           <div class="visual-grid">
-            <figure class="visual-card wide">
+            <figure class="visual-card">
               <img src="overall-grasp-pipeline.png" alt="A3 抓取系统九阶段流程图" loading="lazy" decoding="async" />
               <figcaption><strong>整体抓取流程</strong>从头部相机图像到目标检测、6D 位姿估计、坐标变换、抓取模板映射、IK 轨迹执行、灵巧手闭合和结果验证。</figcaption>
             </figure>
-            <figure class="visual-card">
+            <figure class="visual-card reverse">
               <img src="yolo-object-detection.png" alt="YOLO-World 对瓶子、桌子和椅子的检测结果" loading="lazy" decoding="async" />
               <figcaption><strong>YOLO 目标检测</strong>识别桌面上的 bottle 目标框，并作为深度反投影和 pelvis 坐标转换的视觉入口。</figcaption>
             </figure>
@@ -1088,7 +1148,7 @@
               <img src="object-to-grasp-frame-transform.png" alt="物体像素坐标到机器人抓取目标坐标的转换示意" loading="lazy" decoding="async" />
               <figcaption><strong>坐标系变换</strong>展示像素坐标、头部相机坐标、腕部坐标和机器人坐标之间的转换关系。</figcaption>
             </figure>
-            <figure class="visual-card">
+            <figure class="visual-card reverse">
               <img src="grasp-path-diagram.png" alt="机器人侧向接近瓶子的抓取路径示意图" loading="lazy" decoding="async" />
               <figcaption><strong>抓取路径示意</strong>解释为什么先生成预抓取点，再沿侧向进入最终抓取点，降低直接碰撞风险。</figcaption>
             </figure>
