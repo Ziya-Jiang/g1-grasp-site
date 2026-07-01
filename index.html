@@ -252,6 +252,42 @@
       font-variant-numeric: tabular-nums;
     }
 
+    .hero-media {
+      margin: 44px 0 0;
+      border: 1px solid var(--ink);
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.42);
+      box-shadow: var(--shadow);
+    }
+
+    .hero-media video {
+      display: block;
+      width: 100%;
+      max-height: 620px;
+      background: #111;
+      object-fit: cover;
+    }
+
+    .hero-media figcaption {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 16px;
+      padding: 18px 22px;
+      border-top: 1px solid var(--ink);
+      color: var(--ink-2);
+      font-size: 14px;
+      line-height: 1.72;
+    }
+
+    .hero-media figcaption span {
+      font-family: var(--font-mono);
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+
     .index-strip {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -569,6 +605,55 @@
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
 
+    .media-gallery {
+      display: grid;
+      gap: 18px;
+      margin: 28px 0 30px;
+    }
+
+    .media-card {
+      overflow: hidden;
+      border: 1px solid var(--ink);
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.5);
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.52) inset;
+    }
+
+    .media-card img,
+    .media-card video {
+      display: block;
+      width: 100%;
+      background: #111;
+    }
+
+    .media-card img {
+      height: auto;
+    }
+
+    .media-card video {
+      max-height: 520px;
+      object-fit: contain;
+    }
+
+    .media-card figcaption {
+      padding: 16px 18px 17px;
+      border-top: 1px solid var(--ink);
+    }
+
+    .media-card strong {
+      display: block;
+      margin-bottom: 6px;
+      letter-spacing: -0.025em;
+      line-height: 1.25;
+    }
+
+    .media-card span {
+      display: block;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.68;
+    }
+
     .diagram {
       display: grid;
       gap: 10px;
@@ -706,6 +791,10 @@
         padding-right: 34px;
       }
 
+      .hero-media video {
+        max-height: 520px;
+      }
+
       #viewDetail {
         max-width: none;
       }
@@ -745,6 +834,17 @@
       .hero-copy {
         font-size: 17px;
         line-height: 1.82;
+      }
+
+      .hero-media {
+        margin-top: 30px;
+        border-radius: 24px;
+      }
+
+      .hero-media figcaption {
+        grid-template-columns: 1fr;
+        gap: 6px;
+        padding: 15px 16px;
       }
 
       .index-strip {
@@ -839,6 +939,14 @@
         </div>
 
         <div class="index-strip" id="quickIndex" aria-label="快速入口"></div>
+
+        <figure class="hero-media">
+          <video src="successful-grasp-demo.mp4" controls preload="metadata" playsinline></video>
+          <figcaption>
+            <span>real robot run</span>
+            <strong>真实抓取案例：从视觉目标到右臂接近、RH56E2 闭合、撤退验证，展示 A3 抓取链路在 Unitree G1 实机上的完整执行结果。</strong>
+          </figcaption>
+        </figure>
       </div>
     </section>
 
@@ -907,6 +1015,15 @@
           "系统将抓取拆成三层：第一层是目标生成，可以来自固定点、YOLO-World RGB-D 检测或 AnyGrasp JSON；第二层是几何执行，把目标点转换为 pelvis 坐标系下的右手目标，并用位置 IK 得到右臂关节角；第三层是实机执行，通过 rt/arm_sdk 发布全上肢分组控制，同时用 Modbus TCP 驱动 RH56E2 手爪。",
           "采用这种分层方式的好处是现场调试路径清晰：视觉错了看 point_camera / point_pelvis，IK 错了看 residual 和 joint delta，执行风险看 start dq、max delta 和 command residual，手爪问题看 TCP preflight 与寄存器读写。每个环节都能 dry-run 或单独验证。"
         ],
+        media: [
+          {
+            type: "image",
+            src: "overall-grasp-pipeline.png",
+            alt: "A3 抓取系统九阶段流程图",
+            title: "九阶段抓取链路",
+            caption: "从头部相机图像、目标检测、6D 位姿估计、坐标变换，到抓取模板映射、腕部目标生成、IK 轨迹执行、手爪闭合和结果验证，完整展示了 A3 的工程闭环。"
+          }
+        ],
         flow: [
           ["01", "目标生成", "固定点、YOLO RGB-D 或 AnyGrasp JSON 生成抓取候选。"],
           ["02", "几何求解", "坐标转换 + 右臂 7DOF 位置 IK + wrist override。"],
@@ -931,6 +1048,15 @@
           "固定侧向抓取是最稳定的验证入口：系统使用 pelvis 坐标系下的 `pregrasp_target`，再沿 +Y 横移得到 `grasp_target`。它绕开视觉误差，适合先验证右臂运动、手爪开合、撤退和 release 是否安全。",
           "YOLO-World RGB-D 模式引入物体识别：模型根据 `--object` 设置开放词汇类别，选择最高置信度检测框，再从检测框中心附近深度反投影出相机坐标点。最终抓取只取视觉点的 x/y，z 使用固定抓取高度，避免深度噪声直接影响垂直安全距离。",
           "AnyGrasp JSON 模式更接近 6D 抓取：它读取抓取中心、旋转矩阵、approach axis 和宽度，不直接执行单个结果，而是生成多组 approach、palm offset、pregrasp distance 和 wrist target 候选，再用 IK/FK 残差和关节增量排序。"
+        ],
+        media: [
+          {
+            type: "image",
+            src: "grasp-path-diagram.png",
+            alt: "机器人从桌面侧向接近瓶子的抓取路径示意图",
+            title: "从场景目标到侧向接近路径",
+            caption: "该示意图把相机、桌面、目标物和机器人相对位置放在同一视图中，适合解释为什么系统先生成预抓取点，再沿侧向进入最终抓取点。"
+          }
         ],
         flow: [
           ["01", "固定点", "`pre + [0, left_distance, 0]`，先验证运动链路。"],
@@ -957,6 +1083,15 @@
           "视觉模块使用 `YOLOWorld(\"yolov8s-world.pt\")`，并通过 `model.set_classes([object_name])` 把开放词汇检测限制到用户指定类别。系统遍历检测框，保留同类中置信度最高的一项，用 bbox 中心作为目标像素。",
           "深度不是直接取中心像素，而是在 bbox 中心附近裁剪一个约 35% 宽高的小区域，过滤无效值和小于 5cm 的异常值，再取中位数作为 z。这样能降低 RealSense 空洞、反光和单点噪声带来的抖动。",
           "反投影公式为 `x=(u-cx)z/fx`、`y=(v-cy)z/fy`。得到 `point_camera=[x,y,z]` 后，再通过相机安装位姿和 `camera_pitch` 转到 pelvis frame。最终抓取目标通常使用转换后的 x/y，再把 z 覆盖成 `--fixed-grasp-z`。"
+        ],
+        media: [
+          {
+            type: "image",
+            src: "yolo-object-detection.png",
+            alt: "YOLO-World 对桌面瓶子、桌子和椅子进行目标检测的结果",
+            title: "YOLO-World 目标检测结果",
+            caption: "检测结果中 `bottle` bbox 是抓取目标，系统选择最高置信度目标框，再围绕框中心提取深度中值并反投影为相机坐标。"
+          }
         ],
         flow: [
           ["01", "检测目标", "YOLO-World 根据 `--object` 找到目标 bbox。"],
@@ -1009,6 +1144,15 @@
           "RealSense optical frame 的约定是 x 向图像右侧、y 向图像下方、z 向相机前方；G1 pelvis frame 则近似为 x 向前、y 向左、z 向上。为了让视觉结果能被右臂 IK 使用，系统必须把相机点变换到 pelvis frame。",
           "代码中使用一个固定光学坐标到机器人坐标的基础旋转，再叠加 `camera_pitch` 绕 y 轴旋转，最后加上相机在 pelvis 下的安装平移 `[0.05366, 0.01753, 0.47387]`。方向向量转换时会用两个点相减抵消平移，只保留旋转影响。",
           "这类坐标转换是抓取系统最容易产生系统误差的地方：如果 camera_pitch、相机安装位置或 RGB-D 对齐有偏差，后续 IK 即使完全正确，也会把手送到错误位置。"
+        ],
+        media: [
+          {
+            type: "image",
+            src: "object-to-grasp-frame-transform.png",
+            alt: "从头部相机像素坐标到腕部坐标和机器人坐标的转换示意",
+            title: "物体坐标到抓取目标坐标",
+            caption: "图中把像素坐标、头部相机坐标、腕部/机器人坐标以及瓶子位置放在一起，适合解释 `camera_to_pelvis()`、相机外参和抓取目标生成之间的关系。"
+          }
         ],
         flow: [
           ["01", "相机点", "来自深度反投影或 AnyGrasp translation。"],
@@ -1114,6 +1258,15 @@
           "`write_hand_pose()` 的写入顺序是：连接 TCP，写六通道 `speedSet`，等待 0.2 秒；写六通道 `forceSet`，等待 0.2 秒；写六通道 `angleSet`，然后按 `--hand-hold` 等待动作完成。不同入口脚本的默认 open/grasp angle 有差异，应以目标入口为准。",
           "AnyGrasp 模式可以根据 `width_m` 自动生成 open、preshape 和 close 三组角度。映射方式是把物体宽度线性归一化到 `hand_width_min` 与 `hand_width_max` 之间，再在 closed angle 与 open angle 之间插值。"
         ],
+        media: [
+          {
+            type: "image",
+            src: "rh56e2-hand-installation.png",
+            alt: "RH56E2 灵巧手在 Unitree G1 上的安装和走线照片",
+            title: "RH56E2 安装与线缆走线",
+            caption: "安装照片补充了代码以外的实机信息：手爪本体、腕部安装位置、线缆固定和通信/供电走线都会影响抓取稳定性与现场维护。"
+          }
+        ],
         flow: [
           ["01", "网络预检", "确认手爪 TCP 可连通。"],
           ["02", "速度/力度", "写 speedSet 和 forceSet 六通道。"],
@@ -1139,6 +1292,14 @@
           "抓取执行阶段被设计成保守状态机，而不是直接从当前位置冲到目标点。第一步先把右手移动到预抓取点，确保手爪处于接近目标但不碰撞的位置；第二步打开或预成型手爪；第三步移动到最终抓取点；第四步闭合手爪。",
           "抓取完成后并不会立刻回到启动姿态，而是先沿相同轨迹退回预抓取点。这个撤退阶段很重要，因为它让手爪先离开物体周围的狭窄区域，再执行更大的回收动作。",
           "最后系统把右臂回到启动姿态，并在 finally 中 release arm_sdk。即使用户 Ctrl-C，中断处理也尽量释放控制权，避免上肢长时间保持高刚度。"
+        ],
+        media: [
+          {
+            type: "video",
+            src: "successful-grasp-demo.mp4",
+            title: "成功抓取案例",
+            caption: "视频用于验证状态机是否按预抓取、接近、闭合、撤退和回收的顺序稳定执行，也能帮助观众把前面的算法说明和真实机器人动作对应起来。"
+          }
         ],
         flow: [
           ["01", "Stage 1", "移动到 pregrasp target。"],
@@ -1300,7 +1461,8 @@
         page.chips.join(" "),
         page.detail.join(" "),
         page.talking.join(" "),
-        page.engineering
+        page.engineering,
+        (page.media || []).map((item) => `${item.title || ""} ${item.caption || ""} ${item.alt || ""}`).join(" ")
       ].join(" ").toLowerCase();
       return haystack.includes(term.toLowerCase());
     }
@@ -1361,6 +1523,33 @@
       return lines.map((line) => `<p>${escapeHtml(line)}</p>`).join("");
     }
 
+    function renderMedia(mediaItems) {
+      if (!mediaItems || mediaItems.length === 0) {
+        return "";
+      }
+
+      const items = mediaItems.map((item) => {
+        const src = escapeHtml(item.src);
+        const title = escapeHtml(item.title || "可视化材料");
+        const caption = escapeHtml(item.caption || "");
+        const media = item.type === "video"
+          ? `<video src="${src}" controls preload="metadata" playsinline></video>`
+          : `<img src="${src}" alt="${escapeHtml(item.alt || item.title || "")}" loading="lazy" decoding="async" />`;
+
+        return `
+          <figure class="media-card">
+            ${media}
+            <figcaption>
+              <strong>${title}</strong>
+              <span>${caption}</span>
+            </figcaption>
+          </figure>
+        `;
+      }).join("");
+
+      return `<div class="media-gallery" aria-label="模块可视化材料">${items}</div>`;
+    }
+
     function renderSources(sources) {
       if (!sources || sources.length === 0) {
         viewSources.innerHTML = "";
@@ -1382,7 +1571,7 @@
       viewTitle.textContent = page.title;
       viewSummary.textContent = page.summary;
       viewChips.innerHTML = page.chips.map((chip) => `<span class="chip">${escapeHtml(chip)}</span>`).join("");
-      viewDetail.innerHTML = paragraphHtml(page.detail) + (page.code ? `<div class="code">${escapeHtml(page.code)}</div>` : "");
+      viewDetail.innerHTML = paragraphHtml(page.detail) + renderMedia(page.media) + (page.code ? `<div class="code">${escapeHtml(page.code)}</div>` : "");
       viewFlow.innerHTML = page.flow.map(([num, title, desc]) => `
         <div class="diagram-step">
           <span>${escapeHtml(num)}</span>
