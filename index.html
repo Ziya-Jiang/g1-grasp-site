@@ -1,0 +1,1445 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>A3：Grasp Anything | Unitree G1 抓取系统工程说明</title>
+  <style>
+    :root {
+      --paper: #f8f4eb;
+      --paper-2: #ece5d8;
+      --paper-3: #fffaf1;
+      --ink: #111111;
+      --ink-2: #34312d;
+      --muted: #766f63;
+      --line: #d8d0c2;
+      --line-strong: #111111;
+      --accent: #0b63ff;
+      --cyan: #12b9c8;
+      --green: #13a36f;
+      --amber: #c88700;
+      --red: #ce3f4f;
+      --violet: #7856ff;
+      --font-sans: Inter, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      --font-display: Inter, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      --font-mono: "SFMono-Regular", "SF Mono", Consolas, "Liberation Mono", monospace;
+      --radius: 30px;
+      --radius-sm: 18px;
+      --shadow: 0 30px 86px rgba(17, 17, 17, 0.115);
+      --shadow-soft: 0 18px 46px rgba(17, 17, 17, 0.075);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      background:
+        radial-gradient(circle at 86% 10%, rgba(18, 185, 200, 0.14), transparent 24%),
+        radial-gradient(circle at 10% 78%, rgba(11, 99, 255, 0.08), transparent 26%),
+        radial-gradient(circle at 62% 58%, rgba(19, 163, 111, 0.08), transparent 28%),
+        linear-gradient(180deg, var(--paper), #f3eee4 55%, var(--paper-2));
+      font-kerning: normal;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background-image: linear-gradient(rgba(17, 17, 17, 0.035) 1px, transparent 1px);
+      background-size: 100% 42px;
+      pointer-events: none;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    ::selection {
+      color: var(--paper);
+      background: var(--ink);
+    }
+
+    .shell {
+      width: min(1280px, calc(100% - 48px));
+      margin: 0 auto;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(247, 244, 237, 0.84);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(17, 17, 17, 0.1);
+    }
+
+    .topbar-inner {
+      height: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 760;
+      letter-spacing: -0.025em;
+      white-space: nowrap;
+      font-size: 15px;
+    }
+
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      color: var(--paper);
+      background: var(--ink);
+      border-radius: 50%;
+      font-size: 13px;
+      letter-spacing: -0.04em;
+      box-shadow: 0 8px 20px rgba(17, 17, 17, 0.16);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .text-link,
+    .pill {
+      border: 1px solid var(--ink);
+      border-radius: 999px;
+      padding: 9px 14px;
+      background: transparent;
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 13px;
+      line-height: 1;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      transition: transform 160ms ease, background 160ms ease, color 160ms ease;
+    }
+
+    .text-link:hover,
+    .pill:hover {
+      transform: translateY(-1px);
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    .text-link:focus-visible,
+    .pill:focus-visible,
+    .toc button:focus-visible,
+    .index-card:focus-visible,
+    .arrow-btn:focus-visible {
+      outline: 3px solid rgba(11, 99, 255, 0.18);
+      outline-offset: 3px;
+    }
+
+    .pill.primary {
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    .hero {
+      padding: 78px 0 42px;
+    }
+
+    .hero-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 14px;
+      letter-spacing: 0.015em;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 6px rgba(19, 163, 111, 0.11);
+    }
+
+    h1 {
+      margin: 20px 0 0;
+      max-width: 1160px;
+      font-family: var(--font-display);
+      font-size: clamp(62px, 10.8vw, 156px);
+      line-height: 0.9;
+      letter-spacing: -0.082em;
+      font-weight: 840;
+      text-wrap: balance;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 390px;
+      gap: 56px;
+      align-items: end;
+      margin-top: 38px;
+    }
+
+    .hero-copy {
+      max-width: 780px;
+      color: var(--ink-2);
+      font-size: 19px;
+      line-height: 1.92;
+      letter-spacing: -0.006em;
+      text-wrap: pretty;
+    }
+
+    .mini-panel {
+      border: 1px solid var(--ink);
+      border-radius: var(--radius);
+      padding: 24px 24px 22px;
+      background: rgba(255, 255, 255, 0.42);
+      box-shadow: var(--shadow);
+    }
+
+    .mini-panel-title {
+      margin: 0 0 16px;
+      font-size: 13px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      letter-spacing: 0.015em;
+    }
+
+    .metric-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      padding: 13px 0;
+      border-top: 1px solid var(--line);
+      align-items: baseline;
+    }
+
+    .metric-row:first-of-type {
+      border-top: 0;
+    }
+
+    .metric-row span {
+      color: var(--muted);
+      font-size: 13px;
+      letter-spacing: 0;
+    }
+
+    .metric-row strong {
+      font-size: 26px;
+      letter-spacing: -0.045em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .index-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin: 38px 0 10px;
+    }
+
+    .index-card {
+      border: 1px solid var(--ink);
+      border-radius: var(--radius);
+      padding: 24px 24px 22px;
+      min-height: 176px;
+      background: rgba(255, 255, 255, 0.38);
+      cursor: pointer;
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset;
+      transition: transform 160ms ease, background 160ms ease, box-shadow 160ms ease;
+    }
+
+    .index-card:focus-visible {
+      transform: translateY(-2px);
+    }
+
+    .index-card:hover {
+      transform: translateY(-4px);
+      background: rgba(255, 255, 255, 0.58);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .index-card small {
+      display: block;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      margin-bottom: 16px;
+      font-size: 12px;
+      letter-spacing: 0.01em;
+    }
+
+    .index-card strong {
+      display: block;
+      font-size: 22px;
+      line-height: 1.12;
+      letter-spacing: -0.04em;
+      text-wrap: balance;
+    }
+
+    .index-card p {
+      margin: 12px 0 0;
+      color: var(--muted);
+      line-height: 1.6;
+      font-size: 13px;
+    }
+
+    .content-layout {
+      display: grid;
+      grid-template-columns: 368px minmax(0, 1fr);
+      gap: 34px;
+      align-items: start;
+      padding: 36px 0 88px;
+    }
+
+    .side {
+      position: sticky;
+      top: 92px;
+      align-self: start;
+      border: 1px solid var(--ink);
+      border-radius: var(--radius);
+      background: rgba(247, 244, 237, 0.82);
+      overflow: hidden;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .search-wrap {
+      padding: 20px;
+      border-bottom: 1px solid var(--line-strong);
+    }
+
+    .search {
+      width: 100%;
+      border: 1px solid var(--line-strong);
+      border-radius: 999px;
+      padding: 13px 15px;
+      background: rgba(255, 255, 255, 0.58);
+      color: var(--ink);
+      outline: none;
+      font: inherit;
+      font-size: 14px;
+      letter-spacing: -0.01em;
+    }
+
+    .search:focus {
+      box-shadow: 0 0 0 4px rgba(11, 99, 255, 0.08);
+    }
+
+    .side-note {
+      padding: 16px 20px;
+      color: var(--muted);
+      border-bottom: 1px solid var(--line);
+      font-size: 12px;
+      line-height: 1.72;
+    }
+
+    .toc {
+      max-height: calc(100vh - 238px);
+      overflow: auto;
+    }
+
+    .toc button {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 44px 1fr;
+      gap: 14px;
+      align-items: start;
+      padding: 18px 20px;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      color: var(--ink);
+      background: transparent;
+      text-align: left;
+      cursor: pointer;
+      transition: background 160ms ease, box-shadow 160ms ease;
+    }
+
+    .toc button:hover,
+    .toc button.active {
+      background: rgba(17, 17, 17, 0.06);
+    }
+
+    .toc button.active {
+      box-shadow: inset 4px 0 0 var(--ink);
+    }
+
+    .toc-index {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--muted);
+      padding-top: 1px;
+    }
+
+    .toc-title {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 740;
+      letter-spacing: -0.022em;
+      line-height: 1.22;
+    }
+
+    .toc-desc {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .stage {
+      min-width: 0;
+    }
+
+    .view-card {
+      position: relative;
+      min-height: 740px;
+      border: 1px solid var(--ink);
+      border-radius: 38px;
+      background: rgba(255, 255, 255, 0.44);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      scroll-margin-top: 96px;
+    }
+
+    .view-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 85% 8%, rgba(11, 99, 255, 0.12), transparent 30%),
+        radial-gradient(circle at 16% 94%, rgba(18, 185, 200, 0.08), transparent 26%),
+        linear-gradient(90deg, transparent 0 70%, rgba(17, 17, 17, 0.035));
+    }
+
+    .view-head {
+      position: relative;
+      padding: 42px 48px 34px;
+      border-bottom: 1px solid var(--ink);
+    }
+
+    .view-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 24px;
+      color: var(--muted);
+      font-size: 13px;
+      font-family: var(--font-mono);
+      letter-spacing: 0.012em;
+    }
+
+    .view-head h2 {
+      margin: 0;
+      max-width: 920px;
+      font-family: var(--font-display);
+      font-size: clamp(40px, 5.6vw, 78px);
+      line-height: 1;
+      letter-spacing: -0.062em;
+      text-wrap: balance;
+    }
+
+    .view-head p {
+      max-width: 780px;
+      margin: 22px 0 0;
+      color: var(--ink-2);
+      font-size: 17px;
+      line-height: 1.82;
+      letter-spacing: -0.004em;
+      text-wrap: pretty;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 26px;
+    }
+
+    .chip {
+      border: 1px solid var(--line-strong);
+      border-radius: 999px;
+      padding: 8px 11px;
+      color: var(--ink-2);
+      background: rgba(255, 255, 255, 0.34);
+      font-size: 12px;
+      line-height: 1;
+      letter-spacing: -0.005em;
+    }
+
+    .view-body {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 0;
+    }
+
+    .article {
+      padding: 40px 48px 44px;
+      border-right: 1px solid var(--ink);
+    }
+
+    #viewDetail {
+      max-width: 760px;
+    }
+
+    .article h3,
+    .aside h3 {
+      margin: 0 0 14px;
+      font-size: 22px;
+      line-height: 1.2;
+      letter-spacing: -0.035em;
+    }
+
+    .article p,
+    .aside p {
+      margin: 0 0 18px;
+      color: var(--ink-2);
+      line-height: 1.9;
+      font-size: 15.5px;
+      letter-spacing: -0.003em;
+    }
+
+    .article ul,
+    .aside ul {
+      margin: 0 0 24px;
+      padding: 0;
+      list-style: none;
+    }
+
+    .article li,
+    .aside li {
+      position: relative;
+      padding: 12px 0 12px 24px;
+      border-top: 1px solid var(--line);
+      color: var(--ink-2);
+      line-height: 1.7;
+      font-size: 15px;
+    }
+
+    .article li::before,
+    .aside li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 20px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ink);
+    }
+
+    .aside {
+      padding: 40px 32px 42px;
+      background: rgba(17, 17, 17, 0.035);
+    }
+
+    .code {
+      margin: 18px 0 24px;
+      padding: 18px;
+      border: 1px solid var(--ink);
+      border-radius: var(--radius-sm);
+      background: #111;
+      color: #f7f4ed;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.7;
+      white-space: pre;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .diagram {
+      display: grid;
+      gap: 10px;
+      margin: 20px 0 28px;
+    }
+
+    .diagram-step {
+      display: grid;
+      grid-template-columns: 34px 1fr;
+      gap: 12px;
+      align-items: start;
+      padding: 13px;
+      border: 1px solid var(--ink);
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.5);
+    }
+
+    .diagram-step span {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      color: var(--paper);
+      background: var(--ink);
+      border-radius: 50%;
+      font-size: 12px;
+      font-family: var(--font-mono);
+    }
+
+    .diagram-step strong {
+      display: block;
+      letter-spacing: -0.02em;
+      margin-bottom: 3px;
+      line-height: 1.25;
+    }
+
+    .diagram-step small {
+      display: block;
+      color: var(--muted);
+      line-height: 1.52;
+    }
+
+    .source-list {
+      margin-top: 22px;
+      border-top: 1px solid var(--line-strong);
+      padding-top: 18px;
+    }
+
+    .source-list a,
+    .source-list span {
+      display: block;
+      color: var(--muted);
+      text-decoration: none;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.8;
+      word-break: break-all;
+    }
+
+    .source-list a:hover {
+      color: var(--accent);
+    }
+
+    .view-footer {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 22px 48px;
+      border-top: 1px solid var(--ink);
+      background: rgba(247, 244, 237, 0.74);
+    }
+
+    .arrow-btn {
+      border: 1px solid var(--ink);
+      border-radius: 999px;
+      padding: 11px 15px;
+      background: transparent;
+      cursor: pointer;
+      color: var(--ink);
+      font: inherit;
+      font-size: 13px;
+      letter-spacing: -0.01em;
+      transition: background 160ms ease, color 160ms ease, transform 160ms ease;
+    }
+
+    .arrow-btn:hover {
+      background: var(--ink);
+      color: var(--paper);
+      transform: translateY(-1px);
+    }
+
+    .footer {
+      padding: 0 0 64px;
+      color: var(--muted);
+      text-align: center;
+      font-size: 13px;
+      letter-spacing: -0.005em;
+    }
+
+    @media (max-width: 1080px) {
+      .hero-grid,
+      .content-layout,
+      .view-body {
+        grid-template-columns: 1fr;
+      }
+
+      .side {
+        position: static;
+      }
+
+      .toc {
+        max-height: 430px;
+      }
+
+      .article {
+        border-right: 0;
+        border-bottom: 1px solid var(--ink);
+      }
+
+      .index-strip {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .content-layout {
+        gap: 26px;
+      }
+
+      .view-head,
+      .article,
+      .aside,
+      .view-footer {
+        padding-left: 34px;
+        padding-right: 34px;
+      }
+
+      #viewDetail {
+        max-width: none;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .shell {
+        width: min(100% - 26px, 1320px);
+      }
+
+      .topbar-inner {
+        height: auto;
+        padding: 14px 0;
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .top-actions {
+        justify-content: flex-start;
+      }
+
+      .hero {
+        padding-top: 44px;
+      }
+
+      h1 {
+        font-size: clamp(52px, 18vw, 92px);
+        line-height: 0.94;
+        letter-spacing: -0.06em;
+      }
+
+      .hero-grid {
+        margin-top: 28px;
+        gap: 28px;
+      }
+
+      .hero-copy {
+        font-size: 17px;
+        line-height: 1.82;
+      }
+
+      .index-strip {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+
+      .index-card {
+        min-height: auto;
+      }
+
+      .content-layout {
+        padding-top: 24px;
+      }
+
+      .toc button {
+        padding: 16px;
+      }
+
+      .view-card {
+        border-radius: 26px;
+      }
+
+      .view-head h2 {
+        font-size: clamp(34px, 11vw, 54px);
+        line-height: 1.04;
+        letter-spacing: -0.045em;
+      }
+
+      .view-head p {
+        font-size: 16px;
+        line-height: 1.76;
+      }
+
+      .view-head,
+      .article,
+      .aside,
+      .view-footer {
+        padding-left: 22px;
+        padding-right: 22px;
+      }
+
+      .article,
+      .aside {
+        padding-top: 28px;
+        padding-bottom: 30px;
+      }
+
+      .view-footer {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .arrow-btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">A3</div>
+        <div>A3：Grasp Anything</div>
+      </div>
+      <div class="top-actions">
+        <a class="text-link" href="grasp-system-showcase.html">系统展示页</a>
+        <a class="text-link" href="GRASP_OPERATION_OVERVIEW.md">详细文档</a>
+        <button class="pill primary" id="nextTopBtn" type="button">下一模块</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="shell">
+        <div class="hero-label"><span class="status-dot"></span>Unitree G1 · real arm grasp · perception to control pipeline</div>
+        <h1>A3：Grasp Anything</h1>
+        <div class="hero-grid">
+          <p class="hero-copy">
+            A3 抓取系统面向 Unitree G1 实机运行，把目标检测、AnyGrasp 候选、坐标变换、右臂 IK、arm_sdk 控制、RH56E2 手爪、安全检查和放置闭环串成一条可检查的工程链路。页面按功能模块组织，逐项说明每个环节的输入输出、关键算法、运行顺序、调试入口和实机风险，便于现场调试、项目汇报和后续维护。
+          </p>
+
+          <aside class="mini-panel" aria-label="系统指标">
+            <p class="mini-panel-title">System snapshot</p>
+            <div class="metric-row"><span>Right arm IK</span><strong>7DOF</strong></div>
+            <div class="metric-row"><span>arm_sdk publish loop</span><strong>50Hz</strong></div>
+            <div class="metric-row"><span>default IK tolerance</span><strong>2.5cm</strong></div>
+            <div class="metric-row"><span>AnyGrasp command residual gate</span><strong>6cm</strong></div>
+          </aside>
+        </div>
+
+        <div class="index-strip" id="quickIndex" aria-label="快速入口"></div>
+      </div>
+    </section>
+
+    <section class="shell content-layout">
+      <aside class="side" aria-label="模块导航">
+        <div class="search-wrap">
+          <input class="search" id="searchInput" type="search" placeholder="搜索模块：IK / AnyGrasp / RH56E2 / 安全..." />
+        </div>
+        <div class="side-note">
+          点击任意模块切换内容；支持键盘 ← / → 翻页，按 `/` 聚焦搜索。每个模块都对应抓取链路中的一个工程环节。
+        </div>
+        <nav class="toc" id="toc"></nav>
+      </aside>
+
+      <section class="stage">
+        <article class="view-card" id="viewCard">
+          <header class="view-head">
+            <div class="view-meta">
+              <span id="viewIndex"></span>
+              <span id="viewCategory"></span>
+            </div>
+            <h2 id="viewTitle"></h2>
+            <p id="viewSummary"></p>
+            <div class="chips" id="viewChips"></div>
+          </header>
+
+          <div class="view-body">
+            <div class="article">
+              <h3>详细解释</h3>
+              <div id="viewDetail"></div>
+            </div>
+            <aside class="aside">
+              <h3>流程拆解</h3>
+              <div class="diagram" id="viewFlow"></div>
+              <h3>讲解要点</h3>
+              <ul id="viewTalkingPoints"></ul>
+              <h3>工程备注</h3>
+              <div id="viewEngineering"></div>
+              <div class="source-list" id="viewSources"></div>
+            </aside>
+          </div>
+
+          <footer class="view-footer">
+            <button class="arrow-btn" id="prevBtn" type="button">← 上一模块</button>
+            <button class="arrow-btn" id="nextBtn" type="button">下一模块 →</button>
+          </footer>
+        </article>
+      </section>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="shell">A3：Grasp Anything · Unitree G1 perception, planning, control and end-effector pipeline</div>
+  </footer>
+
+  <script>
+    const pages = [
+      {
+        id: "thesis",
+        category: "OVERVIEW · 工程总览",
+        title: "从固定脚本到 Grasp Anything：这套系统解决什么问题",
+        summary: "A3 不是单个抓取 demo，而是一条把感知、几何、运动学和实机控制连起来的抓取链路。",
+        chips: ["system pipeline", "real robot", "modular grasping", "A3"],
+        detail: [
+          "这套抓取系统的核心目标，是让 Unitree G1 在真实环境中把“看见一个物体”变成“右臂移动、手爪闭合、撤退并释放控制权”的完整动作。它不是端到端黑盒策略，而是一个可解释、可检查、可逐段调试的工程系统。",
+          "系统将抓取拆成三层：第一层是目标生成，可以来自固定点、YOLO-World RGB-D 检测或 AnyGrasp JSON；第二层是几何执行，把目标点转换为 pelvis 坐标系下的右手目标，并用位置 IK 得到右臂关节角；第三层是实机执行，通过 rt/arm_sdk 发布全上肢分组控制，同时用 Modbus TCP 驱动 RH56E2 手爪。",
+          "采用这种分层方式的好处是现场调试路径清晰：视觉错了看 point_camera / point_pelvis，IK 错了看 residual 和 joint delta，执行风险看 start dq、max delta 和 command residual，手爪问题看 TCP preflight 与寄存器读写。每个环节都能 dry-run 或单独验证。"
+        ],
+        flow: [
+          ["01", "目标生成", "固定点、YOLO RGB-D 或 AnyGrasp JSON 生成抓取候选。"],
+          ["02", "几何求解", "坐标转换 + 右臂 7DOF 位置 IK + wrist override。"],
+          ["03", "执行控制", "arm_sdk smootherstep 轨迹 + RH56E2 Modbus 手爪。"],
+          ["04", "撤退释放", "抓取后先退回预抓取点，再回启动姿态并释放控制权。"]
+        ],
+        talking: [
+          "A3 的重点是可解释的实机抓取闭环，而不是只展示视觉检测。",
+          "每个子系统都能单独 dry-run，降低真实机器人调试风险。",
+          "系统目前偏工程可靠性，后续可以逐步接入更通用的策略层。"
+        ],
+        engineering: "该模块对应抓取系统总览，依据 `GRASP_OPERATION_OVERVIEW.md` 和核心抓取脚本整理，用于说明 A3 的工程边界、分层方式和调试入口。",
+        sources: ["GRASP_OPERATION_OVERVIEW.md", "g1_anygrasp.py", "g1_right_arm_lateral_grasp_sequence.py"]
+      },
+      {
+        id: "modes",
+        category: "TASK MODES · 运行入口",
+        title: "三种抓取模式：固定点、YOLO-World、AnyGrasp",
+        summary: "系统不是只有一种入口，而是按实机成熟度提供从固定点到视觉候选评分的三层能力。",
+        chips: ["fixed lateral", "YOLO-World", "RGB-D", "AnyGrasp JSON"],
+        detail: [
+          "固定侧向抓取是最稳定的验证入口：系统使用 pelvis 坐标系下的 `pregrasp_target`，再沿 +Y 横移得到 `grasp_target`。它绕开视觉误差，适合先验证右臂运动、手爪开合、撤退和 release 是否安全。",
+          "YOLO-World RGB-D 模式引入物体识别：模型根据 `--object` 设置开放词汇类别，选择最高置信度检测框，再从检测框中心附近深度反投影出相机坐标点。最终抓取只取视觉点的 x/y，z 使用固定抓取高度，避免深度噪声直接影响垂直安全距离。",
+          "AnyGrasp JSON 模式更接近 6D 抓取：它读取抓取中心、旋转矩阵、approach axis 和宽度，不直接执行单个结果，而是生成多组 approach、palm offset、pregrasp distance 和 wrist target 候选，再用 IK/FK 残差和关节增量排序。"
+        ],
+        flow: [
+          ["01", "固定点", "`pre + [0, left_distance, 0]`，先验证运动链路。"],
+          ["02", "YOLO", "检测 bbox + 深度中值，得到目标 x/y。"],
+          ["03", "AnyGrasp", "读取中心和方向，生成多候选。"],
+          ["04", "统一执行", "所有模式最后都进入 IK、arm_sdk 和手爪控制。"]
+        ],
+        talking: [
+          "固定点是工程基线，视觉模式是感知增强，AnyGrasp 是候选搜索增强。",
+          "YOLO 模式只用视觉 x/y，固定 z 是实机保守策略。",
+          "AnyGrasp 模式的价值在于先评分筛选，而不是直接相信网络输出。"
+        ],
+        engineering: "如果现场抓取失败，应按固定点、YOLO、AnyGrasp 的顺序逐级排查。不要在视觉还未校准时直接调 AnyGrasp 候选参数。",
+        code: "python3 example/g1/real_arm_grasp/g1_right_arm_lateral_grasp_sequence.py eth1\npython3 example/g1/real_arm_grasp/g1_right_arm_lateral_grasp_sequence.py eth1 --use-vision --object bottle\npython3 example/g1/real_arm_grasp/g1_anygrasp.py eth1 --use-anygrasp-json --anygrasp-json example/g1/real_arm_grasp/selected_grasp.json",
+        sources: ["GRASP_OPERATION_OVERVIEW.md", "g1_right_arm_lateral_grasp_sequence.py", "g1_anygrasp.py"]
+      },
+      {
+        id: "perception",
+        category: "PERCEPTION · 视觉定位",
+        title: "视觉定位：从 bbox 和深度中值得到 pelvis 目标点",
+        summary: "视觉链路把 YOLO-World 检测框中心转成相机 3D 点，再变换到机器人 pelvis 坐标系。",
+        chips: ["YOLOWorld", "RealSense", "median depth", "camera_to_pelvis"],
+        detail: [
+          "视觉模块使用 `YOLOWorld(\"yolov8s-world.pt\")`，并通过 `model.set_classes([object_name])` 把开放词汇检测限制到用户指定类别。系统遍历检测框，保留同类中置信度最高的一项，用 bbox 中心作为目标像素。",
+          "深度不是直接取中心像素，而是在 bbox 中心附近裁剪一个约 35% 宽高的小区域，过滤无效值和小于 5cm 的异常值，再取中位数作为 z。这样能降低 RealSense 空洞、反光和单点噪声带来的抖动。",
+          "反投影公式为 `x=(u-cx)z/fx`、`y=(v-cy)z/fy`。得到 `point_camera=[x,y,z]` 后，再通过相机安装位姿和 `camera_pitch` 转到 pelvis frame。最终抓取目标通常使用转换后的 x/y，再把 z 覆盖成 `--fixed-grasp-z`。"
+        ],
+        flow: [
+          ["01", "检测目标", "YOLO-World 根据 `--object` 找到目标 bbox。"],
+          ["02", "深度聚合", "bbox 中心裁剪区域内取有效深度中值。"],
+          ["03", "相机反投影", "使用 fx/fy/cx/cy 得到 camera frame 3D 点。"],
+          ["04", "pelvis 转换", "使用 camera pitch 和安装平移得到机器人坐标。"]
+        ],
+        talking: [
+          "深度中值比单像素深度更稳，但 bbox 中心包含背景时仍会偏。",
+          "`camera_pitch` 对 x/z 影响很大，是现场校准重点。",
+          "视觉目标的 z 被固定，是为了避免高度噪声造成手爪碰撞。"
+        ],
+        engineering: "MJPEG 版本支持 http-rgbd、ROS aligned depth、RealSense depth-only 和 assumed depth。若 RGB 与 depth 不是同一对齐源，只做尺寸缩放会产生系统性偏移。",
+        code: "z = median(valid_depth)\nx = (u - cx) * z / fx\ny = (v - cy) * z / fy\npoint_pelvis = camera_in_pelvis + R_optical_to_pelvis * point_camera",
+        sources: ["../grasp/g1_portable_vision_grasp.py", "g1_right_arm_lateral_grasp_sequence_mjpg.py", "GRASP_OPERATION_OVERVIEW.md"]
+      },
+      {
+        id: "anygrasp",
+        category: "GRASP CANDIDATES · 候选评分",
+        title: "AnyGrasp 候选：把 6D 输出变成可执行目标",
+        summary: "AnyGrasp 输出包含中心、旋转、approach 和宽度；系统围绕这些信息生成多候选并筛选。",
+        chips: ["selected_grasp.json", "approach axis", "palm offset", "candidate scoring"],
+        detail: [
+          "AnyGrasp JSON 中的 `translation_camera_m` 表示抓取中心，`rotation_matrix_camera` 表示抓取姿态，`approach_axis_camera` 表示靠近方向，`width_m` 表示估计夹持宽度。系统先把中心点和方向向量都转换到 pelvis frame。",
+          "候选生成不是单一路径。系统会尝试 AnyGrasp approach、旋转矩阵三列、正负方向、多个 palm offset、多个 pregrasp distance 以及多组 wrist targets。抓取点按 `center - approach * palm_offset` 计算，预抓取点按 `grasp - approach * pregrasp_distance` 计算。",
+          "候选评分综合两个 IK 残差、两个命令后 FK 残差、最大关节增量和 wrist penalty。最终只有 `pre_ik`、`grasp_ik` 成功，并且 command residual 不超过阈值的候选才能进入执行。"
+        ],
+        flow: [
+          ["01", "读取 JSON", "解析 score、width、translation、rotation、approach。"],
+          ["02", "生成候选", "组合 approach sign、palm offset、pre distance、wrist target。"],
+          ["03", "解双点 IK", "先解 pre_target，再以 q_pre 为 seed 解 grasp_target。"],
+          ["04", "排序过滤", "按残差和关节增量评分，选最可信候选。"]
+        ],
+        talking: [
+          "AnyGrasp 的姿态没有直接作为完整 pose IK 目标，而是用于候选生成。",
+          "command residual 用来捕捉 wrist override 造成的末端位置变化。",
+          "宽度信息还能映射为手爪 open / preshape / close 三段角度。"
+        ],
+        engineering: "当前 `closing_axis_pelvis` 主要用于日志和解释，不直接进入姿态控制。若未来引入 6D pose IK，可以把 closing axis 转化为手爪姿态约束。",
+        code: "grasp_target = center_pelvis - approach * palm_offset\npre_target   = grasp_target - approach * pregrasp_distance\n\nscore = pre_ik + grasp_ik + pre_cmd + grasp_cmd + 0.03 * max_delta + wrist_penalty",
+        sources: ["g1_anygrasp.py", "selected_grasp.json", "GRASP_OPERATION_OVERVIEW.md"]
+      },
+      {
+        id: "frames",
+        category: "GEOMETRY · 坐标变换",
+        title: "坐标系：为什么所有执行目标最终都落到 pelvis frame",
+        summary: "视觉坐标、AnyGrasp 坐标和右臂 URDF 链必须统一到 pelvis 坐标系，否则 IK 与实机位置会不一致。",
+        chips: ["optical frame", "pelvis frame", "camera pitch", "hand-eye"],
+        detail: [
+          "RealSense optical frame 的约定是 x 向图像右侧、y 向图像下方、z 向相机前方；G1 pelvis frame 则近似为 x 向前、y 向左、z 向上。为了让视觉结果能被右臂 IK 使用，系统必须把相机点变换到 pelvis frame。",
+          "代码中使用一个固定光学坐标到机器人坐标的基础旋转，再叠加 `camera_pitch` 绕 y 轴旋转，最后加上相机在 pelvis 下的安装平移 `[0.05366, 0.01753, 0.47387]`。方向向量转换时会用两个点相减抵消平移，只保留旋转影响。",
+          "这类坐标转换是抓取系统最容易产生系统误差的地方：如果 camera_pitch、相机安装位置或 RGB-D 对齐有偏差，后续 IK 即使完全正确，也会把手送到错误位置。"
+        ],
+        flow: [
+          ["01", "相机点", "来自深度反投影或 AnyGrasp translation。"],
+          ["02", "光学轴交换", "把 x右/y下/z前转换为 x前/y左/z上。"],
+          ["03", "pitch 修正", "用 camera_pitch 修正相机俯仰。"],
+          ["04", "pelvis 目标", "加相机安装平移，作为 IK 输入。"]
+        ],
+        talking: [
+          "视觉目标点和 IK 目标点必须在同一坐标系。",
+          "方向向量转换不能直接加平移，必须用端点减原点。",
+          "如果抓取整体偏移，优先怀疑相机外参和 pitch，而不是 IK。"
+        ],
+        engineering: "该模块对应视觉坐标到机器人坐标的转换层，依据 `camera_to_pelvis()`、AnyGrasp 向量转换逻辑和操作文档整理。现场若目标整体偏移，应优先回到这一层排查。",
+        code: "R = R_y(camera_pitch) * [[0,0,1],[-1,0,0],[0,-1,0]]\npoint_pelvis = camera_xyz_in_pelvis + R * point_camera\nvector_pelvis = camera_to_pelvis(v) - camera_to_pelvis([0,0,0])",
+        sources: ["../grasp/g1_portable_vision_grasp.py", "g1_anygrasp.py", "GRASP_OPERATION_OVERVIEW.md"]
+      },
+      {
+        id: "ik",
+        category: "MOTION · 右臂 IK",
+        title: "右臂 7DOF IK：阻尼最小二乘位置求解",
+        summary: "IK 使用手写 URDF 链、数值 Jacobian、阻尼伪逆和多 seed 策略，只约束右手末端位置。",
+        chips: ["URDF chain", "DLS IK", "Jacobian", "joint limits", "multi seed"],
+        detail: [
+          "右臂运动学链从 pelvis 出发，经腰部、右肩、右肘、右腕到 right_hand_palm。抓取脚本保持腰部三关节不动，仅优化右臂 7 个关节。FK 逐个累乘固定 origin 变换和关节轴旋转，末端位置取齐次矩阵的平移项。",
+          "IK 目标是最小化 `||target_xyz - FK(q)||`。Jacobian 使用数值差分构造，每个关节加一个很小的 eps 后重新做 FK，得到该关节对末端位置的影响。更新步使用阻尼最小二乘，避免奇异位形下伪逆过大。",
+          "求解器还加入零空间回正项，让关节不要无意义地远离 seed。每次更新会限制步长，并 clamp 到 URDF 关节限位。若当前 seed 不收敛，会继续尝试 neutral 和多个经验初值。"
+        ],
+        flow: [
+          ["01", "读取 seed", "优先用当前右臂姿态或 q_pre 作为初值。"],
+          ["02", "计算 FK/J", "用 URDF 链和数值差分得到位置 Jacobian。"],
+          ["03", "DLS 更新", "阻尼伪逆求 dq，并加入零空间回正。"],
+          ["04", "限位收敛", "限制步长、clamp 关节、检查 residual。"]
+        ],
+        talking: [
+          "这是位置 IK，不是完整 6D 手掌姿态 IK。",
+          "预抓取点用当前姿态作为 seed，抓取点用 q_pre 作为 seed，可减少横移突变。",
+          "IK success 只是第一道门，还需要检查 wrist override 后的 command residual。"
+        ],
+        engineering: "如果 IK 不收敛，先看目标是否超出 pelvis 工作空间，再看 wrist override 是否过强、固定 z 是否过低、当前腰部姿态是否限制可达范围。",
+        code: "J_pinv = J.T @ inv(J @ J.T + damping^2 * I)\ndq = J_pinv @ error\nN = I - J_pinv @ J\ndq += N @ (-0.04 * (q - preferred_q))",
+        sources: ["../grasp/g1_right_arm_body_ik_example.py", "g1_anygrasp.py", "GRASP_OPERATION_OVERVIEW.md"]
+      },
+      {
+        id: "wrist",
+        category: "ORIENTATION · 腕部姿态",
+        title: "腕部覆盖：用简单姿态策略弥补位置 IK 的不足",
+        summary: "系统默认覆盖 RightWristRoll/Pitch/Yaw，让 RH56E2 更适合侧向抓取，但会重新检查 FK 残差。",
+        chips: ["wrist override", "vertical wrist", "command residual", "debug hold"],
+        detail: [
+          "因为当前 IK 只优化末端位置，不直接优化手爪姿态，所以抓取脚本在 IK 之后会可选地覆盖右腕三个关节。默认值是 `RightWristRoll=0.30`、`RightWristPitch=-0.80`、`RightWristYaw=0.50`，目的是让手爪以更适合侧向抓取的角度接近目标。",
+          "这种策略简单、可控、易调，但它会改变原本 IK 解出来的末端位置。因此脚本在覆盖腕部后会再次用 FK 计算实际命令到达点，并打印 `command_residual_m`。AnyGrasp 候选评分也把这个残差纳入排序和拒绝条件。",
+          "如果手爪姿态明显不对，可以使用 `g1_wrist_thumb_debug_hold.py` 把右手保持在 pregrasp 点，然后交互式调整 `wr/wp/wy` 和手爪通道。调好的值再回填到抓取脚本参数中。"
+        ],
+        flow: [
+          ["01", "先解位置 IK", "得到能够接近目标点的右臂解。"],
+          ["02", "覆盖腕部", "按固定或候选 wrist target 改写三个腕关节。"],
+          ["03", "复算 FK", "计算覆盖后右手真实位置。"],
+          ["04", "残差筛选", "残差过大则拒绝或在候选排序中降权。"]
+        ],
+        talking: [
+          "wrist override 是工程姿态策略，不是严格 pose IK。",
+          "AnyGrasp 中 `wrist_penalty=0.02`，表示轻微偏好不强制腕部的解。",
+          "调 wrist 时必须同时观察手爪方向和 command residual。"
+        ],
+        engineering: "该模块对应 IK 后的腕部姿态修正层，依据 `apply_wrist_targets()`、`g1_wrist_thumb_debug_hold.py` 和操作文档整理。它是当前系统弥补位置 IK 无姿态约束的工程策略。",
+        code: "RightWristRoll  =  0.30 rad\nRightWristPitch = -0.80 rad\nRightWristYaw   =  0.50 rad\n\npython3 g1_wrist_thumb_debug_hold.py eth1 --execute --yes",
+        sources: ["g1_anygrasp.py", "g1_wrist_thumb_debug_hold.py", "GRASP_OPERATION_OVERVIEW.md"]
+      },
+      {
+        id: "control",
+        category: "CONTROL · arm_sdk 执行",
+        title: "arm_sdk 执行：全上肢分组控制与平滑轨迹",
+        summary: "真实运动通过 rt/arm_sdk 发布，左臂和腰保持，右臂按 smootherstep 插值执行。",
+        chips: ["rt/arm_sdk", "rt/lowstate", "smootherstep", "enable weight"],
+        detail: [
+          "控制层订阅 `rt/lowstate` 读取当前关节状态，发布 `rt/arm_sdk` 写上肢命令。每个周期都会写左臂 7DOF、右臂 7DOF 和腰部 3DOF，而不是只写右臂。这种全分组写法更接近 Unitree 官方示例，也能明确保持未运动关节。",
+          "右臂关节插值使用 smootherstep 曲线，起止速度更平滑；arm_sdk enable weight 使用 smoothstep 从 0 ramp 到目标 weight。第一阶段从未接管逐步进入控制，后续阶段保持 weight，最后 release 阶段再把 weight、kp、kd 降到 0。",
+          "阶段时长不是固定死的。系统会计算该阶段最大关节变化量，用 `max(abs(delta_q)) / max_joint_speed` 得到速度约束下的最短时长，再与默认 duration 取最大值。"
+        ],
+        flow: [
+          ["01", "读取 lowstate", "获取左臂、右臂和腰部当前 q/dq。"],
+          ["02", "生成插值", "右臂从 q_start 平滑插值到 q_goal。"],
+          ["03", "发布分组", "左臂和腰 hold，右臂运动，50Hz 写 rt/arm_sdk。"],
+          ["04", "释放控制", "逐步降低 weight、kp、kd，交还控制权。"]
+        ],
+        talking: [
+          "控制层是关节空间轨迹，不保证末端路径严格直线。",
+          "默认 `control_dt=0.02s`，约 50Hz。",
+          "`--max-joint-speed` 会自动拉长阶段时长。"
+        ],
+        engineering: "现场如果出现运动突兀，先看 max_joint_delta、阶段 duration、weight 和 kp/kd；不要只从目标点层面排查。",
+        code: "q(t) = q_start + smootherstep(t) * (q_goal - q_start)\nweight(t) = weight_start + smoothstep(t) * (weight_goal - weight_start)\nduration = max(default_duration, max(abs(delta_q)) / max_joint_speed)",
+        sources: ["g1_right_arm_official_style_reach.py", "g1_anygrasp.py", "GRASP_OPERATION_OVERVIEW.md"]
+      },
+      {
+        id: "hand",
+        category: "END EFFECTOR · RH56E2",
+        title: "RH56E2 手爪：Modbus TCP 寄存器控制",
+        summary: "手爪不是 DDS 控制，而是通过 192.168.124.210:6000 的 Modbus TCP 写 speed、force、angle。",
+        chips: ["RH56E2", "Modbus TCP", "angleSet", "speedSet", "forceSet"],
+        detail: [
+          "RH56E2 手爪通过独立网络和 Modbus TCP 控制。默认地址为 `192.168.124.210:6000`，unit id 为 1。执行前脚本会先做 TCP preflight，避免右臂已经运动但手爪不可达。",
+          "`write_hand_pose()` 的写入顺序是：连接 TCP，写六通道 `speedSet`，等待 0.2 秒；写六通道 `forceSet`，等待 0.2 秒；写六通道 `angleSet`，然后按 `--hand-hold` 等待动作完成。不同入口脚本的默认 open/grasp angle 有差异，应以目标入口为准。",
+          "AnyGrasp 模式可以根据 `width_m` 自动生成 open、preshape 和 close 三组角度。映射方式是把物体宽度线性归一化到 `hand_width_min` 与 `hand_width_max` 之间，再在 closed angle 与 open angle 之间插值。"
+        ],
+        flow: [
+          ["01", "网络预检", "确认手爪 TCP 可连通。"],
+          ["02", "速度/力度", "写 speedSet 和 forceSet 六通道。"],
+          ["03", "角度命令", "写 angleSet 执行 open、preshape 或 grasp。"],
+          ["04", "状态调试", "必要时读取 angleAct、posAct、current 和 errCode。"]
+        ],
+        talking: [
+          "手爪网络和机器人 DDS 网络是两个不同问题。",
+          "`-1` 在部分脚本里表示不设置某通道，但 `g1_anygrasp.py` 当前不允许 -1。",
+          "拇指通道语义需要用调试脚本在实机上确认。"
+        ],
+        engineering: "若机器人重启后手爪不可达，通常需要在 `eth1` 添加临时地址 `192.168.124.164/24`，然后重新 probe。",
+        code: "bash example/g1/real_arm_grasp/setup_hand_network.sh --password 123\n\nspeedSet -> forceSet -> angleSet\nhand_ip = 192.168.124.210\nhand_port = 6000",
+        sources: ["../hands/rh56e2_hand_only.py", "setup_hand_network.sh", "g1_wrist_thumb_debug_hold.py"]
+      },
+      {
+        id: "sequence",
+        category: "RUNTIME · 执行序列",
+        title: "执行状态机：抓取不是一步，而是七个阶段",
+        summary: "一次完整抓取包含预抓取、打开、接近、闭合、撤退、回起点和释放控制。",
+        chips: ["stage sequence", "pregrasp", "grasp", "retract", "release"],
+        detail: [
+          "抓取执行阶段被设计成保守状态机，而不是直接从当前位置冲到目标点。第一步先把右手移动到预抓取点，确保手爪处于接近目标但不碰撞的位置；第二步打开或预成型手爪；第三步移动到最终抓取点；第四步闭合手爪。",
+          "抓取完成后并不会立刻回到启动姿态，而是先沿相同轨迹退回预抓取点。这个撤退阶段很重要，因为它让手爪先离开物体周围的狭窄区域，再执行更大的回收动作。",
+          "最后系统把右臂回到启动姿态，并在 finally 中 release arm_sdk。即使用户 Ctrl-C，中断处理也尽量释放控制权，避免上肢长时间保持高刚度。"
+        ],
+        flow: [
+          ["01", "Stage 1", "移动到 pregrasp target。"],
+          ["02", "Stage 2-4", "打开手爪、进入 grasp target、闭合抓取。"],
+          ["03", "Stage 5-6", "退回 pregrasp，再回启动姿态。"],
+          ["04", "Stage 7", "降低 weight/kp/kd，释放 arm_sdk。"]
+        ],
+        talking: [
+          "pregrasp 是安全缓冲点，不只是中间路标。",
+          "AnyGrasp 宽度模式下，手爪会先 open 再 preshape。",
+          "finally release 是实机脚本必须保留的安全习惯。"
+        ],
+        engineering: "该模块对应抓取脚本的运行时阶段划分，依据 `main()` 中的 Stage 输出和操作文档整理。调试时可以按阶段定位问题，而不是把抓取视为一个不可拆分动作。",
+        sources: ["g1_anygrasp.py", "g1_right_arm_lateral_grasp_sequence.py", "GRASP_OPERATION_OVERVIEW.md"]
+      },
+      {
+        id: "safety",
+        category: "SAFETY · 执行护栏",
+        title: "安全护栏：为什么脚本默认只 dry-run",
+        summary: "真实机器人抓取的风险来自目标、速度、IK、关节幅度、手爪网络和控制权释放，脚本逐项设门。",
+        chips: ["dry-run", "--execute --yes", "dq gate", "max delta", "TCP preflight"],
+        detail: [
+          "所有核心脚本默认只 dry-run，只有同时传入 `--execute --yes` 才会运动。这样可以先打印目标点、IK 成功状态、关节目标、关节增量、command residual、阶段时长和 hold 姿态，让操作员确认后再执行。",
+          "执行前系统会检查目标点是否有限且在 pelvis 工作空间内，检查启动时上肢和腰部 dq 是否低于阈值，检查 wrist target 是否在限位内，检查手爪 TCP 是否可连通。AnyGrasp 模式还要求候选的 IK 和 command residual 同时过关。",
+          "运动幅度也有硬限制：默认最大单关节增量不能超过 2.2 rad。这个限制防止目标点或 IK 解异常导致大幅度甩臂。真正需要大动作时，也应该先用 `--skip-hand` 空手验证轨迹。"
+        ],
+        flow: [
+          ["01", "人工确认", "必须显式 `--execute --yes`。"],
+          ["02", "状态检查", "启动 dq、目标范围、wrist limit、手爪 TCP。"],
+          ["03", "规划检查", "IK success、command residual、joint delta。"],
+          ["04", "退出保护", "finally 中 release arm_sdk。"]
+        ],
+        talking: [
+          "dry-run 输出就是执行前的安全报告。",
+          "如果安全检查失败，应该先理解原因，而不是放宽阈值。",
+          "`--skip-hand` 是验证右臂路径的关键调试开关。"
+        ],
+        engineering: "该模块整合了本地文档和脚本检查逻辑；若要展演，建议把 dry-run 输出保存成 checklist，逐项确认后再执行。",
+        code: "python3 g1_right_arm_lateral_grasp_sequence.py eth1\npython3 g1_right_arm_lateral_grasp_sequence.py eth1 --execute --yes --skip-hand\npython3 g1_right_arm_lateral_grasp_sequence.py eth1 --execute --yes",
+        sources: ["GRASP_OPERATION_OVERVIEW.md", "g1_anygrasp.py", "g1_right_arm_lateral_grasp_sequence.py"]
+      },
+      {
+        id: "place",
+        category: "PLACE & RELEASE · 放置闭环",
+        title: "放置闭环：侧向释放与桌面接触式放置",
+        summary: "抓取系统不仅抓起物体，也提供侧向放置和桌面接触式释放脚本，复用 IK、控制和手爪能力。",
+        chips: ["lateral place", "table place", "release open", "manual load"],
+        detail: [
+          "`g1_right_arm_lateral_place_sequence.py` 用于侧向放置。它把抓取时的 pregrasp 概念替换为 preplace，再横移到 place target，打开手爪释放物体，随后闭合手爪、撤回 preplace，并回到启动姿态。",
+          "`g1_right_arm_table_place_sequence.py` 进一步增加桌面接触动作：先移动到桌面上方 place target，再按 `--lower-distance` 下降到 table_place_target，打开手爪释放，随后抬回桌面上方、撤退、闭合手爪并回收右臂。",
+          "桌面放置脚本还支持 `--manual-load`，可以先打开手爪等待人工放入物体，再闭合并执行放置动作。这对单独调试放置序列很有用。"
+        ],
+        flow: [
+          ["01", "preplace", "移动到放置前安全点。"],
+          ["02", "place", "进入释放点或桌面上方。"],
+          ["03", "release", "打开手爪释放物体。"],
+          ["04", "retreat", "抬起/横移撤退，并回到启动姿态。"]
+        ],
+        talking: [
+          "放置复用了抓取系统的 IK、arm_sdk 和 RH56E2 控制工具。",
+          "桌面放置比侧向放置多一个 lower/lift 阶段。",
+          "`--stop-after` 可用于调试桌面放置关键点。"
+        ],
+        engineering: "如果抓取成功但放置不稳，优先调 `--place-target`、`--lower-distance` 和 `--hold-before-release`，不要只调整手爪打开角度。",
+        sources: ["g1_right_arm_lateral_place_sequence.py", "g1_right_arm_table_place_sequence.py", "GRASP_OPERATION_OVERVIEW.md"]
+      },
+      {
+        id: "operations",
+        category: "OPERATIONS · 现场调试",
+        title: "现场调试路径：从网络到完整抓取",
+        summary: "建议按手爪网络、固定点 dry-run、空手右臂、手爪动作、视觉/AnyGrasp 的顺序推进。",
+        chips: ["checklist", "field debug", "network", "dry-run", "calibration"],
+        detail: [
+          "现场调试不要一开始就运行完整视觉抓取。第一步应确认手爪网络：执行 `setup_hand_network.sh`，确保 TCP 和 Modbus probe 正常。第二步做固定点 dry-run，看 IK、FK、关节增量和阶段时长是否合理。",
+          "第三步用 `--skip-hand` 执行空手右臂运动，确认空间和轨迹安全。第四步单独测试手爪 open/grasp，必要时进入 wrist/thumb debug hold 调腕部和手爪通道。只有这些基础链路稳定后，再接入 YOLO 视觉或 AnyGrasp 候选。",
+          "如果出现失败，按链路定位：目标点不对查视觉和坐标转换；IK 不对查工作空间和 wrist override；运动不对查 duration、weight、kp/kd；手爪不动查网络和寄存器；抓取不稳查宽度映射、preshape 和闭合角度。"
+        ],
+        flow: [
+          ["01", "网络", "配置 RH56E2 网段并 probe。"],
+          ["02", "规划", "固定点 dry-run 看 IK/FK 和关节增量。"],
+          ["03", "运动", "`--skip-hand` 验证右臂路径。"],
+          ["04", "感知", "接入 YOLO 或 AnyGrasp 并逐项校准。"]
+        ],
+        talking: [
+          "从低风险链路向高复杂度链路递进，是实机调试基本原则。",
+          "dry-run 日志是定位问题的第一证据。",
+          "所有视觉偏移都应在固定点链路稳定后再调。"
+        ],
+        engineering: "该模块对应实机调试流程，结合操作文档和脚本入口整理。建议把这里的顺序作为现场 checklist，先验证低风险链路，再接入视觉和候选评分。",
+        code: "bash setup_hand_network.sh --password 123\npython3 g1_right_arm_lateral_grasp_sequence.py eth1\npython3 g1_right_arm_lateral_grasp_sequence.py eth1 --execute --yes --skip-hand\npython3 g1_anygrasp.py eth1 --use-anygrasp-json --anygrasp-json selected_grasp.json",
+        sources: ["GRASP_OPERATION_OVERVIEW.md", "setup_hand_network.sh", "g1_wrist_thumb_debug_hold.py"]
+      },
+      {
+        id: "roadmap",
+        category: "ROADMAP · 工程演进",
+        title: "下一步：从可解释抓取到更通用的物理智能",
+        summary: "当前系统是稳定的工程抓取底座，未来可以在任务层和策略层接入更通用的机器人模型。",
+        chips: ["task policy", "VLA interface", "online data", "failure recovery", "generalization"],
+        detail: [
+          "A3 当前不是端到端黑盒策略，而是可解释的实机抓取底座：它把感知、几何、IK、控制和手爪分层，让每一步都能检查和调试。这样的结构适合先保证真实机器人稳定运行，再逐步接入更高层的任务策略。",
+          "向更通用的 Grasp Anything 演进，可以先从任务层开始：让上层模型根据语音、视觉和场景语义选择目标物、抓取入口和参数策略，底层仍使用当前可验证的 IK 与 arm_sdk 执行。这样既能引入智能决策，又不牺牲实机安全。",
+          "第二步是数据闭环：记录每次抓取的目标类别、检测框、深度统计、AnyGrasp 候选排名、IK 残差、手爪宽度、成功/失败原因。长期看，这些日志可以变成微调候选筛选、参数推荐或在线改进的数据资产。"
+        ],
+        flow: [
+          ["01", "稳定底座", "保留当前可解释抓取链路。"],
+          ["02", "语义策略", "让上层模型选择物体、入口和参数。"],
+          ["03", "日志闭环", "记录候选、残差、动作和结果。"],
+          ["04", "持续改进", "用数据优化候选选择和失败恢复。"]
+        ],
+        talking: [
+          "当前 A3 是物理执行层，不是黑盒大模型策略。",
+          "更通用的智能可以先进入任务编排层。",
+          "抓取日志是未来策略优化的核心资产。"
+        ],
+        engineering: "该模块对应后续工程演进方向，重点是保留当前可验证执行层，同时沉淀抓取日志、失败原因和参数选择记录，为上层策略或数据驱动优化提供依据。",
+        sources: ["GRASP_OPERATION_OVERVIEW.md", "g1_anygrasp.py", "g1_right_arm_lateral_grasp_sequence.py"]
+      }
+    ];
+
+    const toc = document.getElementById("toc");
+    const searchInput = document.getElementById("searchInput");
+    const quickIndex = document.getElementById("quickIndex");
+    const viewIndex = document.getElementById("viewIndex");
+    const viewCategory = document.getElementById("viewCategory");
+    const viewTitle = document.getElementById("viewTitle");
+    const viewSummary = document.getElementById("viewSummary");
+    const viewChips = document.getElementById("viewChips");
+    const viewDetail = document.getElementById("viewDetail");
+    const viewFlow = document.getElementById("viewFlow");
+    const viewTalkingPoints = document.getElementById("viewTalkingPoints");
+    const viewEngineering = document.getElementById("viewEngineering");
+    const viewSources = document.getElementById("viewSources");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const nextTopBtn = document.getElementById("nextTopBtn");
+
+    let activeIndex = 0;
+    let filteredPages = pages.slice();
+
+    function pad(num) {
+      return String(num).padStart(2, "0");
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function pageMatches(page, term) {
+      if (!term) return true;
+      const haystack = [
+        page.title,
+        page.summary,
+        page.category,
+        page.chips.join(" "),
+        page.detail.join(" "),
+        page.talking.join(" "),
+        page.engineering
+      ].join(" ").toLowerCase();
+      return haystack.includes(term.toLowerCase());
+    }
+
+    function renderToc() {
+      toc.innerHTML = "";
+      filteredPages.forEach((page) => {
+        const originalIndex = pages.findIndex((item) => item.id === page.id);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = originalIndex === activeIndex ? "active" : "";
+        button.dataset.id = page.id;
+        button.innerHTML = `
+          <span class="toc-index">${pad(originalIndex + 1)}</span>
+          <span>
+            <span class="toc-title">${escapeHtml(page.title)}</span>
+            <span class="toc-desc">${escapeHtml(page.category)} · ${escapeHtml(page.summary.slice(0, 42))}...</span>
+          </span>
+        `;
+        button.addEventListener("click", () => setActive(originalIndex, true));
+        toc.appendChild(button);
+      });
+
+      if (filteredPages.length === 0) {
+        const empty = document.createElement("div");
+        empty.style.padding = "20px";
+        empty.style.color = "var(--muted)";
+        empty.textContent = "没有匹配的模块。";
+        toc.appendChild(empty);
+      }
+    }
+
+    function renderQuickIndex() {
+      quickIndex.innerHTML = "";
+      pages.slice(0, 4).forEach((page, index) => {
+        const card = document.createElement("article");
+        card.className = "index-card";
+        card.tabIndex = 0;
+        card.role = "button";
+        card.setAttribute("aria-label", `打开模块：${page.title}`);
+        card.innerHTML = `
+          <small>${pad(index + 1)} / ${escapeHtml(page.category)}</small>
+          <strong>${escapeHtml(page.title)}</strong>
+          <p>${escapeHtml(page.summary.slice(0, 66))}...</p>
+        `;
+        card.addEventListener("click", () => setActive(index, true));
+        card.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            setActive(index, true);
+          }
+        });
+        quickIndex.appendChild(card);
+      });
+    }
+
+    function paragraphHtml(lines) {
+      return lines.map((line) => `<p>${escapeHtml(line)}</p>`).join("");
+    }
+
+    function renderSources(sources) {
+      if (!sources || sources.length === 0) {
+        viewSources.innerHTML = "";
+        return;
+      }
+      const items = sources.map((source) => {
+        if (source.startsWith("http")) {
+          return `<a href="${escapeHtml(source)}" target="_blank" rel="noreferrer">${escapeHtml(source)}</a>`;
+        }
+        return `<span>${escapeHtml(source)}</span>`;
+      }).join("");
+      viewSources.innerHTML = `<h3>参考来源</h3>${items}`;
+    }
+
+    function renderView() {
+      const page = pages[activeIndex];
+      viewIndex.textContent = `${pad(activeIndex + 1)} / ${pad(pages.length)}`;
+      viewCategory.textContent = page.category;
+      viewTitle.textContent = page.title;
+      viewSummary.textContent = page.summary;
+      viewChips.innerHTML = page.chips.map((chip) => `<span class="chip">${escapeHtml(chip)}</span>`).join("");
+      viewDetail.innerHTML = paragraphHtml(page.detail) + (page.code ? `<div class="code">${escapeHtml(page.code)}</div>` : "");
+      viewFlow.innerHTML = page.flow.map(([num, title, desc]) => `
+        <div class="diagram-step">
+          <span>${escapeHtml(num)}</span>
+          <div><strong>${escapeHtml(title)}</strong><small>${escapeHtml(desc)}</small></div>
+        </div>
+      `).join("");
+      viewTalkingPoints.innerHTML = page.talking.map((item) => `<li>${escapeHtml(item)}</li>`).join("");
+      viewEngineering.innerHTML = `<p>${escapeHtml(page.engineering)}</p>`;
+      renderSources(page.sources);
+
+      document.querySelectorAll(".toc button").forEach((button) => {
+        button.classList.toggle("active", button.dataset.id === page.id);
+      });
+    }
+
+    function setActive(index, shouldScroll) {
+      activeIndex = (index + pages.length) % pages.length;
+      const page = pages[activeIndex];
+      history.replaceState(null, "", `#${page.id}`);
+      renderView();
+      renderToc();
+      if (shouldScroll) {
+        document.getElementById("viewCard").scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+
+    function applySearch() {
+      const term = searchInput.value.trim();
+      filteredPages = pages.filter((page) => pageMatches(page, term));
+      renderToc();
+    }
+
+    prevBtn.addEventListener("click", () => setActive(activeIndex - 1, true));
+    nextBtn.addEventListener("click", () => setActive(activeIndex + 1, true));
+    nextTopBtn.addEventListener("click", () => setActive(activeIndex + 1, true));
+    searchInput.addEventListener("input", applySearch);
+
+    window.addEventListener("keydown", (event) => {
+      if (event.target === searchInput) return;
+      if (event.key === "ArrowLeft") setActive(activeIndex - 1, false);
+      if (event.key === "ArrowRight") setActive(activeIndex + 1, false);
+      if (event.key === "/") {
+        event.preventDefault();
+        searchInput.focus();
+      }
+    });
+
+    function initFromHash() {
+      const id = decodeURIComponent(location.hash.replace("#", ""));
+      const hashIndex = pages.findIndex((page) => page.id === id);
+      activeIndex = hashIndex >= 0 ? hashIndex : 0;
+      renderQuickIndex();
+      renderToc();
+      renderView();
+    }
+
+    initFromHash();
+  </script>
+</body>
+</html>
